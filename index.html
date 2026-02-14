@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Misión Gramática: Super Vocabulario</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; text-align: center; color: #2c3e50; padding: 10px; }
+        .container { max-width: 750px; margin: 0 auto; background: white; padding: 25px; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 5px solid #3498db; }
+        .header-game { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .stats-box { background: #3498db; color: white; padding: 10px 20px; border-radius: 15px; font-weight: bold; font-size: 1.2rem; }
+        .timer-bg { width: 100%; background: #eee; height: 14px; border-radius: 7px; margin-bottom: 20px; overflow: hidden; }
+        #timer-fill { width: 100%; height: 100%; background: #e74c3c; transition: width 0.1s linear; }
+        .nivel-banner { background: #e8f4fd; padding: 10px; border-radius: 12px; margin-bottom: 15px; border: 2px solid #3498db; font-weight: bold; }
+        .palabra-box { font-size: 3.5rem; margin: 15px 0; color: #2c3e50; font-weight: bold; padding: 25px; background: #fff; border-radius: 20px; border: 3px solid #3498db; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+        .grid-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+        .btn-cat { border: none; padding: 15px; font-size: 1rem; border-radius: 10px; cursor: pointer; color: white; font-weight: bold; transition: 0.2s; box-shadow: 0 4px 0 rgba(0,0,0,0.1); }
+        .btn-cat:active { transform: translateY(2px); box-shadow: none; }
+        
+        .nombre { background: #3498db; } .adjetivo { background: #f1c40f; color: #2c3e50; } 
+        .determinante { background: #27ae60; } .pronombre { background: #e91e63; }
+        .adverbio { background: #16a085; } .verbo { background: #e67e22; }
+        .prep-conj { background: #7f8c8d; } .sub { background: #9b59b6; font-style: italic; }
+
+        .resumen-tabla { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        .resumen-tabla th, td { padding: 8px; border: 1px solid #ddd; text-align: center; }
+        .ok { background: #d4edda; color: #155724; font-weight: bold; } 
+        .no { background: #f8d7da; color: #721c24; }
+        .final-score { font-size: 3rem; color: #27ae60; margin: 10px 0; }
+        
+        #feedback { font-size: 1.3rem; font-weight: bold; margin: 15px 0; min-height: 35px; }
+        .btn-finish { background: #95a5a6; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-top: 25px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="game-container">
+    <div id="setup">
+        <h1 style="color:#2980b9">✍️ Misión Gramática PRO</h1>
+        <p>Vocabulario extendido para 5º de Primaria.</p>
+        <button class="btn-cat nombre" style="padding:15px 40px;" onclick="iniciar()">¡Comenzar Desafío!</button>
+    </div>
+
+    <div id="pantalla-juego" style="display:none">
+        <div class="header-game">
+            <div class="stats-box">Puntos: <span id="pts">0</span> / 250</div>
+            <div id="vidas-i" style="font-size: 1.5rem;">❤️❤️❤️</div>
+        </div>
+        <div class="nivel-banner"><span id="lvl-desc">Nivel 1: Nombre y Adjetivo</span></div>
+        <div class="timer-bg"><div id="timer-fill"></div></div>
+        <div id="palabra" class="palabra-box">---</div>
+        <div id="botones-container" class="grid-botones"></div>
+        <div id="feedback"></div>
+        <button class="btn-finish" onclick="finalizar()">Finalizar Misión</button>
+    </div>
+</div>
+
+<script>
+    const nivelesInfo = [
+        "Nivel 1: Nombre y Adjetivo",
+        "Nivel 2: + Determinantes",
+        "Nivel 3: + Pronombres Personales",
+        "Nivel 4: + Adverbios",
+        "Nivel 5: + El Verbo",
+        "Nivel 6: + Preposiciones y Conjunciones"
+    ];
+
+    const categorias = {
+        "Nombre": { 
+            c: "nombre", 
+            p: ["elefante", "biblioteca", "astucia", "rebaño", "Andalucía", "teclado", "esperanza", "dentista", "alameda", "Miguel", "honestidad", "constelación", "vajilla", "Amazonas", "justicia", "enjambre", "libertad", "parlamento", "equipo", "luz", "paz", "Valencia", "cardumen", "miedo", "escritor", "bosque", "cuadro", "atardecer", "paciencia", "gentío"] 
+        },
+        "Adjetivo": { 
+            c: "adjetivo", 
+            p: ["inteligente", "ágil", "amarillento", "amable", "gigantesco", "bondadoso", "veloz", "antiguo", "ruidoso", "valiente", "estupendo", "frágil", "salado", "extravagante", "oscuro", "brillante", "triste", "delgado", "feroz", "simpático", "generoso", "incansable", "pequeño", "áspero", "divertido", "educado", "ancho", "redondo", "fuerte", "pacífico"] 
+        },
+        "Verbo": { 
+            c: "verbo", 
+            p: ["analizar", "construyeron", "escribirás", "comiendo", "saltábamos", "vivir", "hablaron", "estudiamos", "comprender", "limpiarán", "dibujas", "dormir", "escuché", "viajaremos", "reír", "cantaban", "miras", "corrieron", "pienso", "amaremos"] 
+        },
+        "Pronombre": { 
+            c: "pronombre", 
+            p: ["yo", "tú", "él", "ella", "usted", "nosotros", "nosotras", "vosotros", "vosotras", "ellos", "ellas", "ustedes", "mí", "ti", "sí", "conmigo", "contigo"] 
+        },
+        "Prep/Conj": { 
+            c: "prep-conj", 
+            p: ["ante", "bajo", "cabe", "con", "contra", "desde", "durante", "hacia", "hasta", "mediante", "según", "sobre", "tras", "pero", "aunque", "porque", "sino", "si", "pero"] 
+        }
+    };
+
+    const complejos = {
+        "Determinante": {
+            c: "determinante",
+            tipos: {
+                "Artículo": ["el", "la", "los", "las", "un", "una", "unos", "unas"],
+                "Demostrativo": ["este", "esta", "ese", "esa", "aquel", "aquella", "estos", "esas", "aquellos"],
+                "Posesivo": ["mi", "mis", "tu", "tus", "su", "sus", "nuestro", "nuestra", "vuestros", "vuestras"],
+                "Numeral": ["dos", "tres", "primero", "segunda", "triple", "doble", "quinto", "diez", "cien"],
+                "Indefinido": ["algún", "alguna", "varios", "varias", "pocos", "muchas", "bastante", "demasiados", "ninguno"]
+            }
+        },
+        "Adverbio": {
+            c: "adverbio",
+            tipos: {
+                "Lugar": ["aquí", "allí", "cerca", "lejos", "arriba", "abajo", "fuera", "dentro", "allá"],
+                "Tiempo": ["ayer", "hoy", "mañana", "luego", "pronto", "tarde", "temprano", "jamás", "ahora"],
+                "Modo": ["bien", "mal", "deprisa", "despacio", "claramente", "fácilmente", "así", "peor", "mejor"],
+                "Cantidad": ["mucho", "poco", "muy", "bastante", "más", "menos", "nada", "demasiado", "casi"],
+                "Afirm/Neg": ["sí", "no", "tampoco", "también", "nunca", "jamás", "ciertamente", "efectivamente"]
+            }
+        }
+    };
+
+    let puntos = 0, puntosAcumulados = 0, nivel = 1, vidas = 3, tMax = 30, tR, timer, palabraActual, catCorrecta, subCorrecta, historial = [];
+
+    function iniciar() {
+        document.getElementById('setup').style.display = 'none';
+        document.getElementById('pantalla-juego').style.display = 'block';
+        tR = tMax; nuevaPregunta(); reloj();
+    }
+
+    function comprobarSubidaNivel() {
+        if (puntos >= 250 && nivel < 6) {
+            nivel++;
+            puntos = 0; 
+            document.getElementById('lvl-desc').innerText = nivelesInfo[nivel-1];
+            alert("¡NIVEL SUPERADO! Has desbloqueado el " + nivelesInfo[nivel-1]);
+        }
+        document.getElementById('pts').innerText = puntos;
+    }
+
+    function nuevaPregunta() {
+        document.getElementById('feedback').innerText = "";
+        let listaCats = obtenerCategoriasPorNivel();
+        catCorrecta = listaCats[Math.floor(Math.random() * listaCats.length)];
+        
+        if (categorias[catCorrecta]) {
+            palabraActual = categorias[catCorrecta].p[Math.floor(Math.random() * categorias[catCorrecta].p.length)];
+            subCorrecta = null;
+        } else {
+            let tipos = Object.keys(complejos[catCorrecta].tipos);
+            subCorrecta = tipos[Math.floor(Math.random() * tipos.length)];
+            let listaP = complejos[catCorrecta].tipos[subCorrecta];
+            palabraActual = listaP[Math.floor(Math.random() * listaP.length)];
+        }
+        document.getElementById('palabra').innerText = palabraActual;
+        dibujarBotones();
+    }
+
+    function obtenerCategoriasPorNivel() {
+        let cats = ["Nombre", "Adjetivo"];
+        if (nivel >= 2) cats.push("Determinante");
+        if (nivel >= 3) cats.push("Pronombre");
+        if (nivel >= 4) cats.push("Adverbio");
+        if (nivel >= 5) cats.push("Verbo");
+        if (nivel >= 6) cats.push("Prep/Conj");
+        return cats;
+    }
+
+    function dibujarBotones() {
+        const cont = document.getElementById('botones-container');
+        cont.innerHTML = "";
+        obtenerCategoriasPorNivel().forEach(cat => {
+            const b = document.createElement('button');
+            b.innerText = cat;
+            b.className = `btn-cat ${categorias[cat]?.c || complejos[cat].c}`;
+            b.onclick = () => (cat === catCorrecta) ? (subCorrecta ? dibujarSubBotones() : acierto(cat)) : fallo(cat);
+            cont.appendChild(b);
+        });
+    }
+
+    function dibujarSubBotones() {
+        const cont = document.getElementById('botones-container');
+        cont.innerHTML = "";
+        Object.keys(complejos[catCorrecta].tipos).forEach(t => {
+            const b = document.createElement('button');
+            b.innerText = t;
+            b.className = "btn-cat sub";
+            b.onclick = () => (t === subCorrecta) ? acierto(`${catCorrecta} (${t})`) : fallo(`${catCorrecta} (${t})`);
+            cont.appendChild(b);
+        });
+    }
+
+    function acierto(txt) {
+        puntos += 10; puntosAcumulados += 10;
+        tR = Math.min(tR + 5, tMax);
+        historial.push({p: palabraActual, r: txt, ok: true, sol: subCorrecta ? `${catCorrecta} (${subCorrecta})` : catCorrecta});
+        comprobarSubidaNivel();
+        document.getElementById('feedback').innerText = "✅ ¡Genial!";
+        document.getElementById('feedback').style.color = "green";
+        setTimeout(nuevaPregunta, 600);
+    }
+
+    function fallo(elegida) {
+        vidas--;
+        let sol = subCorrecta ? `${catCorrecta} (${subCorrecta})` : catCorrecta;
+        historial.push({p: palabraActual, r: elegida, ok: false, sol: sol});
+        document.getElementById('vidas-i').innerText = "❤️".repeat(vidas);
+        document.getElementById('feedback').innerText = "❌ Era " + sol;
+        document.getElementById('feedback').style.color = "red";
+        if (vidas <= 0) finalizar();
+        else setTimeout(nuevaPregunta, 1200);
+    }
+
+    function reloj() {
+        timer = setInterval(() => {
+            tR -= 0.1;
+            document.getElementById('timer-fill').style.width = (tR/tMax*100) + "%";
+            if (tR <= 0) { vidas--; if(vidas<=0) finalizar(); else { tR=tMax; nuevaPregunta(); } }
+        }, 100);
+    }
+
+    function finalizar() {
+        clearInterval(timer);
+        let tablaHtml = `<div style="max-height:300px; overflow-y:auto;"><table class="resumen-tabla"><tr><th>Palabra</th><th>Tu respuesta</th><th>Correcta</th></tr>`;
+        historial.forEach(h => {
+            tablaHtml += `<tr class="${h.ok?'ok':'no'}"><td>${h.p}</td><td>${h.r}</td><td>${h.sol}</td></tr>`;
+        });
+        tablaHtml += `</table></div>`;
+
+        document.getElementById('game-container').innerHTML = `
+            <h1 style="color:#2980b9">Fin del Desafío</h1>
+            <div class="final-score">${puntosAcumulados} Puntos</div>
+            <p><strong>Nivel Alcanzado:</strong> ${nivelesInfo[nivel-1]}</p>
+            ${tablaHtml}
+            <br>
+            <button class="btn-cat nombre" style="width:250px" onclick="location.reload()">Reintentar</button>
+        `;
+    }
+</script>
+</body>
+</html>
